@@ -2736,7 +2736,7 @@
   "TelemetryFfb_IRacingSoftLockStopsTheWheelWhere": "Aracın direksiyonunun durduğu yerde direksiyonu durdurur.",
   "TelemetryFfb_IRacingSoftLockStrength_Tip": "Kilidin direksiyonun tam kuvvetinin oranı olarak ne kadar sert geri ittiği. 1.00 bir duvardır; daha düşük değerler kararlı bir itişle geçmeye izin verir.",
   "TelemetryFfb_IRacingSoftLock_Tip": "Aracın direksiyonunun durduğu yerde direksiyonu durdurur. Simülatör normalde bunu kendi kuvvet geri bildirimiyle yapar, ancak eklenti kuvveti taşırken bu kapalıdır; bu nedenle eklenti durdurmayı simülatörün direksiyon konumu ve kilidinden kendisi işler.",
-  "TelemetryFfb_WheelRange": "Direksiyon dönüş açısı (oyun başına)",
+  "TelemetryFfb_WheelRange": "Direksiyon dönüş açısı",
   "TelemetryFfb_WheelRangeDegrees": "Dönüş açısı (°):",
   "TelemetryFfb_WheelRangeDegreesHelp": "Tam tur dönüş açısı (40–900°). Tam bir değer yazmak için sayıya tıklayın.",
   "TelemetryFfb_WheelRangeDegrees_Tip": "Derece cinsinden toplam tam tur dönüş açısı (ör. 180, 360, 540, 900).",

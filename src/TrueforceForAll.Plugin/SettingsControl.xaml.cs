@@ -690,6 +690,8 @@ namespace TrueforceForAll.Plugin
                 int activeRangeDeg = _plugin.WheelRotationRangeDegForActiveGame;
                 if (WheelRangeCheck != null)
                     WheelRangeCheck.IsChecked = activeRangeDeg > 0;
+                if (activeRangeDeg > 0 && WheelRangeExpander != null)
+                    WheelRangeExpander.IsExpanded = true;
                 if (WheelRangeSlider != null)
                 {
                     int displayDeg = activeRangeDeg > 0 ? activeRangeDeg : 180;
@@ -7284,6 +7286,7 @@ namespace TrueforceForAll.Plugin
             int deg = WheelRangeSlider != null ? (int)Math.Round(WheelRangeSlider.Value) : 180;
             if (WheelRangeSlider != null) WheelRangeSlider.IsEnabled = on;
             if (WheelRangeText != null) WheelRangeText.IsEnabled = on;
+            if (on && WheelRangeExpander != null) WheelRangeExpander.IsExpanded = true;
             _plugin.SetWheelRotationRangeForActiveGame(on ? deg : 0);
             if (IRacingSoftLockExpander != null && on)
                 IRacingSoftLockExpander.Visibility = System.Windows.Visibility.Visible;

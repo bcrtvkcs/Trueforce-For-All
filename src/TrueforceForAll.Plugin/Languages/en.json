@@ -2736,7 +2736,7 @@
   "TelemetryFfb_IRacingSoftLockStopsTheWheelWhere": "Stops the wheel where the car's steering stops.",
   "TelemetryFfb_IRacingSoftLockStrength_Tip": "How hard the stop pushes back, as a share of the wheel's full force. 1.00 is a wall; lower lets a determined push through.",
   "TelemetryFfb_IRacingSoftLock_Tip": "Stops the wheel where the car's steering stops. The sim normally does this through its own force feedback, which is off while the plugin carries the force, so the plugin renders the stop itself from the sim's steering position and lock.",
-  "TelemetryFfb_WheelRange": "Wheel rotation range (per game)",
+  "TelemetryFfb_WheelRange": "Wheel rotation range",
   "TelemetryFfb_WheelRangeDegrees": "Rotation (°):",
   "TelemetryFfb_WheelRangeDegreesHelp": "Lock-to-lock steering angle (40–900°). Click the number to type an exact value.",
   "TelemetryFfb_WheelRangeDegrees_Tip": "Total lock-to-lock steering rotation in degrees (e.g. 180, 360, 540, 900).",

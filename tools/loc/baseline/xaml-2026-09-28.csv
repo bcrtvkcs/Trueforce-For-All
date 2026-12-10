@@ -688,7 +688,7 @@
 "src/TrueforceForAll.Plugin/SettingsControl.xaml","3267","Slider","IRacingSoftLockSlider","ToolTip","How hard the stop pushes back, as a share of the wheel's full force. 1.00 is a wall; lower lets a determined push through.",""
 "src/TrueforceForAll.Plugin/SettingsControl.xaml","3269","TextBox","IRacingSoftLockText","Text","1.00","numeric"
 "src/TrueforceForAll.Plugin/SettingsControl.xaml","3272","TextBlock","IRacingSoftLockExpander/StackPanel[1]/TextBlock[2]","Text","How hard the stop pushes back. 1.00 is the wheel's full force.",""
-"src/TrueforceForAll.Plugin/SettingsControl.xaml","3282","CheckBox","WheelRangeCheck","Content","Wheel rotation range (per game)",""
+"src/TrueforceForAll.Plugin/SettingsControl.xaml","3282","CheckBox","WheelRangeCheck","Content","Wheel rotation range",""
 "src/TrueforceForAll.Plugin/SettingsControl.xaml","3285","CheckBox","WheelRangeCheck","ToolTip","Applies a per-game hardware steering rotation range (supported on Logitech G923 PS/PC) and locks rotation at the limit while the plugin streams.",""
 "src/TrueforceForAll.Plugin/SettingsControl.xaml","3289","TextBlock","WheelRangeExpander/StackPanel[1]/TextBlock[1]","Text","Sets the wheel's hardware steering angle for the active game without G HUB and renders a soft lock at its limit. Restores 900° when switching to a game with this off.",""
 "src/TrueforceForAll.Plugin/SettingsControl.xaml","3292","TextBlock","WheelRangeExpander/StackPanel[1]/Grid[1]/TextBlock[1]","Text","Rotation (°):",""
