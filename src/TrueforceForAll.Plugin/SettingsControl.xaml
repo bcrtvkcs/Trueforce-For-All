@@ -3273,6 +3273,34 @@
                 </StackPanel>
             </Expander>
 
+            <!-- Per-game hardware wheel rotation range (lock-to-lock, degrees).
+                 Sends the wheel's operating-range HID command (G923 PS/PC) and
+                 engages the end-of-range soft lock at the edges of that range
+                 so the wheel stops cleanly without G HUB or external scripts. -->
+            <Expander x:Name="WheelRangeExpander" IsExpanded="False" Margin="0,12,0,4">
+                <Expander.Header>
+                    <CheckBox x:Name="WheelRangeCheck" Content="{loc:T TelemetryFfb_WheelRange}"
+                              FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+                              Checked="WheelRange_Changed" Unchecked="WheelRange_Changed"
+                              ToolTip="{loc:T TelemetryFfb_WheelRange_Tip}"/>
+                </Expander.Header>
+                <StackPanel Margin="0,8,0,0">
+                <TextBlock Style="{StaticResource HelpText}" Margin="0,0,0,6"
+                           Text="{loc:T TelemetryFfb_WheelRangeHelp}"/>
+                <Grid Margin="0,0,0,2">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{loc:T TelemetryFfb_WheelRangeDegrees}" Style="{StaticResource LabelText}"
+                               ToolTip="{loc:T TelemetryFfb_WheelRangeDegrees_Tip}"/>
+                    <Slider     Grid.Column="1" x:Name="WheelRangeSlider" Minimum="40" Maximum="900" SmallChange="10" LargeChange="90"
+                                ToolTip="{loc:T TelemetryFfb_WheelRangeSlider_Tip}"
+                                TickFrequency="90" ValueChanged="WheelRange_ValueChanged" VerticalAlignment="Center"/>
+                    <Border Visibility="{Binding Visibility, ElementName=WheelRangeText}" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" BorderThickness="1" BorderBrush="{StaticResource EditableNumberBorder}" CornerRadius="2" Padding="4,1"><TextBox x:Name="WheelRangeText" Text="180"/></Border>
+                </Grid>
+                <TextBlock Style="{StaticResource HelpText}" Margin="140,0,0,8"
+                           Text="{loc:T TelemetryFfb_WheelRangeDegreesHelp}"/>
+                </StackPanel>
+            </Expander>
+
             <!-- Spring-mode enhancements. Visible only in spring-mode games
                  (Farming Simulator); each is its own toggle so they can be
                  tested one at a time. Terrain feel is the first. -->

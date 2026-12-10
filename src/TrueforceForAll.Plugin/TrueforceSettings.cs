@@ -1689,6 +1689,16 @@ namespace TrueforceForAll.Plugin
         // lets a determined push through.
         public float IRacingSoftLockStrength { get; set; } = 1.0f;
 
+        // Hardware wheel rotation range override (lock-to-lock, in degrees).
+        // 0 = Off (leave the wheel at its current range); 40..900 = send the
+        // hardware range command (G923 PS/PC) and render an end-of-range soft
+        // lock at the edges of that range while the plugin streams.
+        // Per-game entries in WheelRotationRangeByGame take precedence when a
+        // game is active; WheelRotationRangeDeg is used when no game is active.
+        public int WheelRotationRangeDeg { get; set; } = 0;
+        public System.Collections.Generic.Dictionary<string, int> WheelRotationRangeByGame { get; set; }
+            = new System.Collections.Generic.Dictionary<string, int>();
+
         // Kerb strike softening for the iRacing takeover. iRacing publishes
         // each corner's shock velocity six times a frame beside the torque
         // sub-samples, and a kerb strike is a burst on one wheel. The torque

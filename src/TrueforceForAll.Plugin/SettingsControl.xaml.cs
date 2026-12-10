@@ -687,6 +687,20 @@ namespace TrueforceForAll.Plugin
                     if (IRacingSoftLockText != null)
                         IRacingSoftLockText.Text = IRacingSoftLockSlider.Value.ToString("F2");
                 }
+                int activeRangeDeg = _plugin.WheelRotationRangeDegForActiveGame;
+                if (WheelRangeCheck != null)
+                    WheelRangeCheck.IsChecked = activeRangeDeg > 0;
+                if (WheelRangeSlider != null)
+                {
+                    int displayDeg = activeRangeDeg > 0 ? activeRangeDeg : 180;
+                    WheelRangeSlider.Value = displayDeg;
+                    WheelRangeSlider.IsEnabled = activeRangeDeg > 0;
+                    if (WheelRangeText != null)
+                    {
+                        WheelRangeText.Text = displayDeg.ToString();
+                        WheelRangeText.IsEnabled = activeRangeDeg > 0;
+                    }
+                }
                 if (IRacingKerbCheck != null)
                     IRacingKerbCheck.IsChecked = _plugin.Settings?.IRacingKerbSofteningEnabled ?? true;
                 if (IRacingKerbSlider != null)
@@ -875,7 +889,7 @@ namespace TrueforceForAll.Plugin
                     // Damping and Smoothing (owner, 2026-09-14), and follows the
                     // same rule; the curb section follows iracingPeakVis below.
                     if (IRacingSoftLockExpander != null)
-                        IRacingSoftLockExpander.Visibility = ((showTuning && reshapeGame) || showForza)
+                        IRacingSoftLockExpander.Visibility = ((showTuning && reshapeGame) || showForza || _plugin.WheelRotationRangeEnabledForActiveGame)
                             ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
                     // Inside the reshape panel, RaceRoom (R3EFFB) swaps the iRacing
                     // max-force box + Auto (inert on that route, which carries its
@@ -7260,6 +7274,29 @@ namespace TrueforceForAll.Plugin
             if (IRacingSoftLockText != null)
                 IRacingSoftLockText.Text = IRacingSoftLockSlider.Value.ToString("F2");
             _plugin.PersistSettings();
+        }
+
+        // Per-game hardware wheel rotation range (lock-to-lock, degrees).
+        private void WheelRange_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_suppressEvents || _plugin == null || WheelRangeCheck == null) return;
+            bool on = WheelRangeCheck.IsChecked == true;
+            int deg = WheelRangeSlider != null ? (int)Math.Round(WheelRangeSlider.Value) : 180;
+            if (WheelRangeSlider != null) WheelRangeSlider.IsEnabled = on;
+            if (WheelRangeText != null) WheelRangeText.IsEnabled = on;
+            _plugin.SetWheelRotationRangeForActiveGame(on ? deg : 0);
+            if (IRacingSoftLockExpander != null && on)
+                IRacingSoftLockExpander.Visibility = System.Windows.Visibility.Visible;
+        }
+
+        private void WheelRange_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (_suppressEvents || _plugin == null || WheelRangeSlider == null) return;
+            int deg = (int)Math.Round(WheelRangeSlider.Value);
+            if (WheelRangeText != null)
+                WheelRangeText.Text = deg.ToString();
+            if (WheelRangeCheck != null && WheelRangeCheck.IsChecked == true)
+                _plugin.SetWheelRotationRangeForActiveGame(deg);
         }
 
         // Kerb strike softening: live, the producer reads both settings on

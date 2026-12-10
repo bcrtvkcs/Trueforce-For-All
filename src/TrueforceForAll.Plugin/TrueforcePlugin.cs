@@ -2267,6 +2267,7 @@ namespace TrueforceForAll.Plugin
             // pipeline. The bool exists precisely so an older build reads the safe
             // answer, which only works if it is current when the file is written.
             ApplyEffectiveMode("user choice");
+            ApplyWheelRotationRange();
             PersistSettingsCore();
         }
 
@@ -3965,6 +3966,105 @@ namespace TrueforceForAll.Plugin
         public bool   StationarySpringEnabledForActiveGame  => EffectiveStationarySpringEnabled(_activeGame);
         public double StationarySpringStrengthForActiveGame => EffectiveStationarySpringStrength(_activeGame);
         public double StationarySpringCutoffForActiveGame   => EffectiveStationarySpringCutoff(_activeGame);
+
+        // ---- Per-game hardware wheel rotation range ------------------------
+
+        private readonly object _wheelRangeLock = new object();
+        private int _lastAppliedWheelRangeDeg;
+
+        /// <summary>Effective hardware rotation range override for a game in
+        /// degrees (40..900), or 0 when Off / leave wheel default. When a game
+        /// is active, reads its per-game entry (default 0 so configuring one
+        /// game never alters others). When no game is active, reads the
+        /// desktop/menu setting.</summary>
+        public int EffectiveWheelRotationRangeDeg(string game)
+        {
+            var s = Settings;
+            if (s == null) return 0;
+            int raw;
+            if (!string.IsNullOrEmpty(game))
+            {
+                if (s.WheelRotationRangeByGame == null
+                    || !s.WheelRotationRangeByGame.TryGetValue(game, out raw))
+                    return 0;
+            }
+            else
+            {
+                raw = s.WheelRotationRangeDeg;
+            }
+            return raw > 0 ? WheelRangeChannel.ClampDegrees(raw) : 0;
+        }
+
+        public int  WheelRotationRangeDegForActiveGame     => EffectiveWheelRotationRangeDeg(_activeGame);
+        public bool WheelRotationRangeEnabledForActiveGame => WheelRotationRangeDegForActiveGame > 0;
+        public bool WheelSupportsHardwareRange             => WheelRangeChannel.SupportsHardwareRange(_hidWheelPid);
+
+        public void SetWheelRotationRangeForActiveGame(int degrees, bool persist = true)
+        {
+            var s = Settings;
+            if (s == null) return;
+            int val = degrees > 0 ? WheelRangeChannel.ClampDegrees(degrees) : 0;
+            if (!string.IsNullOrEmpty(_activeGame))
+            {
+                if (s.WheelRotationRangeByGame == null)
+                    s.WheelRotationRangeByGame = new Dictionary<string, int>();
+                if (val > 0) s.WheelRotationRangeByGame[_activeGame] = val;
+                else s.WheelRotationRangeByGame.Remove(_activeGame);
+            }
+            else
+            {
+                s.WheelRotationRangeDeg = val;
+            }
+            ApplyWheelRotationRange();
+            if (persist) PersistSettings();
+        }
+
+        /// <summary>Push the active game's rotation range (or restore 900°
+        /// when leaving a game that had a custom range) to the wheel hardware.
+        /// No-op while MasterMode is Off or when no wheel is connected.</summary>
+        public void ApplyWheelRotationRange(bool force = false)
+        {
+            if (MasterMode == TrueforceMasterMode.Off) return;
+            ushort pid = _hidWheelPid;
+            if (pid == 0 || !WheelRangeChannel.SupportsHardwareRange(pid)) return;
+
+            int desired = EffectiveWheelRotationRangeDeg(_activeGame);
+            int targetDeg;
+            lock (_wheelRangeLock)
+            {
+                if (desired > 0)
+                {
+                    targetDeg = desired;
+                }
+                else if (_lastAppliedWheelRangeDeg > 0
+                         && _lastAppliedWheelRangeDeg != WheelRangeChannel.DefaultRestoreDegrees)
+                {
+                    // Leaving a game that had a custom range: restore full range.
+                    targetDeg = WheelRangeChannel.DefaultRestoreDegrees;
+                }
+                else
+                {
+                    return;
+                }
+                if (!force && targetDeg == _lastAppliedWheelRangeDeg) return;
+                _lastAppliedWheelRangeDeg = targetDeg;
+            }
+
+            int sendDeg = targetDeg;
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                var res = WheelRangeChannel.TrySetRange(
+                    pid, sendDeg, msg => SimHub.Logging.Current.Info($"[TF4ALL] {msg}"));
+                if (res != WheelRangeChannel.Result.Sent)
+                {
+                    lock (_wheelRangeLock)
+                    {
+                        if (_lastAppliedWheelRangeDeg == sendDeg)
+                            _lastAppliedWheelRangeDeg = 0;
+                    }
+                }
+            });
+        }
 
         /// <summary>Clear the "shown once / dismissed forever" latches so the
         /// one-time notices can appear again (networked welcome, what's new,
@@ -6311,6 +6411,7 @@ namespace TrueforceForAll.Plugin
                 _ffbTap?.Start();
 
                 _device.StartStream();
+                ApplyWheelRotationRange(force: true);
 
                 // If USBPcap came up blind (no capture filter on the wheel,
                 // typically because the wheel's device stack was built before
@@ -8164,6 +8265,7 @@ namespace TrueforceForAll.Plugin
                 // Smoothing is game-aware (RaceRoom carries its own ~3 ms), so
                 // push the value for the new game to the device now.
                 ApplyEffectiveSmoothing();
+                ApplyWheelRotationRange();
                 // Traction loss is per-game gated (FS: Axle slip owns slip);
                 // re-apply on every game change so the gate flips even when
                 // the new game has no bound preset to trigger the apply-all.
@@ -39074,8 +39176,9 @@ namespace TrueforceForAll.Plugin
                     && ActiveGameAllowsStationarySpring
                     && EffectiveStationarySpringEnabled(_activeGame))
                     released = ApplyStationarySpring(released, inSynthesis: true);
-                released = ApplySoftLock(released);
             }
+            if (_forceMode == ForceModeModeB || EffectiveWheelRotationRangeDeg(_activeGame) > 0)
+                released = ApplySoftLock(released);
             return released;
         }
 
@@ -39257,21 +39360,23 @@ namespace TrueforceForAll.Plugin
                 && (string.Equals(_activeGame, "IRacing", StringComparison.Ordinal)
                     || IsSharedMemoryTakeoverGame(_activeGame)))
                 return TryComputeIRacingSoftLock(out amount, out target, out steer);
-            // Forza Telemetry Based FFB (Mode B): no car lock or un-clamped
-            // wheel angle is published, so render an end-of-range wall at the
-            // edges of the wheel's own physical HID axis (e.g. a 180-degree
-            // hardware range whose firmware stop is bypassed while we stream).
-            if (_forceMode == ForceModeModeB)
+            // Forza Telemetry Based FFB (Mode B) or any game with a per-game
+            // hardware wheel rotation range override: render an end-of-range
+            // wall at the edges of the wheel's own physical HID axis (whose
+            // firmware stop is bypassed while we stream Trueforce).
+            if (_forceMode == ForceModeModeB || EffectiveWheelRotationRangeDeg(_activeGame) > 0)
                 return TryComputeModeBSoftLock(out amount, out target, out steer);
             amount = target = steer = 0f;
             return false;
         }
 
-        /// <summary>End-of-range soft lock for Mode B (Forza) from the wheel's
-        /// physical HID axis. Runs in Mode B's sign space (pre-FfbInvertSign,
-        /// same as ApplyStationarySpring): positive steer (turned right)
-        /// yields a positive target, which TrueforceDevice negates to pull
-        /// left back toward centre.</summary>
+        /// <summary>End-of-range soft lock for Mode B (Forza) or a custom
+        /// per-game hardware rotation range, driven by the wheel's physical
+        /// HID axis. In the normal pre-FfbInvertSign space (Mode B / capture),
+        /// positive steer (turned right) yields a positive target, which
+        /// TrueforceDevice negates to pull left back toward centre; if
+        /// FfbBypassInvert or FfbBypassTapCorrections is active, flips the
+        /// sign so the wall still pushes toward centre.</summary>
         private bool TryComputeModeBSoftLock(out float amount, out float target, out float steer)
         {
             amount = target = steer = 0f;
@@ -39280,8 +39385,11 @@ namespace TrueforceForAll.Plugin
             var physRd = _steeringReader;
             if (physRd == null || !physRd.IsRunning || physRd.LastUpdateTicks == 0) return false;
             float phys = physRd.SteerNorm;
-            steer = phys;
-            IRacingSoftLock.ComputeAxisEndStop(phys, cfg.IRacingSoftLockStrength,
+            var dev = _device;
+            bool invertBypassed = dev != null && (dev.FfbBypassTapCorrections || dev.FfbBypassInvert);
+            float axis = invertBypassed ? -phys : phys;
+            steer = axis;
+            IRacingSoftLock.ComputeAxisEndStop(axis, cfg.IRacingSoftLockStrength,
                                                IRacingSoftLock.DefaultAxisEndStopStart,
                                                out amount, out target);
             return true;
