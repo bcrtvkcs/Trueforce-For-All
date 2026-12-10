@@ -105,6 +105,44 @@ namespace TrueforceForAll.Core
             return physicalSteer > 0f ? -m : m;
         }
 
+        /// <summary>Default normalized axis position where the end-of-range
+        /// soft lock begins ramping in (0.94 = last 6% of travel per side,
+        /// ~5.4 degrees on a 180-degree wheel). Reaches full strength at
+        /// |axis| = 1.0 and holds it if the wheel is pushed past the scaled
+        /// range.</summary>
+        public const float DefaultAxisEndStopStart = 0.94f;
+
+        /// <summary>End-of-range soft lock from the wheel's own normalized HID
+        /// axis (-1..1). For synthesis routes (Forza Mode B) that do not
+        /// publish a car steering lock or un-clamped wheel angle: builds a
+        /// progressive wall over the last few percent of travel up to
+        /// |axis| = 1.0 and holds full strength if the wheel is forced past
+        /// the hardware-scaled range.
+        ///
+        /// Output target carries the sign of axis (the non-takeover / Mode B
+        /// sign space, where positive pulls back toward centre after
+        /// TrueforceDevice's FfbInvertSign, matching ApplyStationarySpring).</summary>
+        public static void ComputeAxisEndStop(float axis, float strength, float startNorm,
+                                              out float amount, out float target)
+        {
+            amount = 0f;
+            target = 0f;
+            if (float.IsNaN(axis) || float.IsInfinity(axis)) return;
+            if (float.IsNaN(startNorm) || startNorm < 0.5f) startNorm = 0.5f;
+            else if (startNorm > 0.995f) startNorm = 0.995f;
+
+            float mag = Math.Abs(axis);
+            if (mag <= startNorm) return;
+
+            amount = InvLerpSat(mag, startNorm, 1.0f);
+            if (amount <= 0f) { amount = 0f; return; }
+
+            if (float.IsNaN(strength) || strength < 0f) strength = 0f;
+            else if (strength > 1f) strength = 1f;
+
+            target = Math.Sign(axis) * strength;
+        }
+
         /// <summary>CSP's math.lerpInvSat: where x sits between a and b, clamped
         /// to 0..1. a may exceed b, which reverses the ramp.</summary>
         public static float InvLerpSat(float x, float a, float b)

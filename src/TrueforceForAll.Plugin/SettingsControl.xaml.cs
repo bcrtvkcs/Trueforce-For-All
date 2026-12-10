@@ -875,7 +875,7 @@ namespace TrueforceForAll.Plugin
                     // Damping and Smoothing (owner, 2026-09-14), and follows the
                     // same rule; the curb section follows iracingPeakVis below.
                     if (IRacingSoftLockExpander != null)
-                        IRacingSoftLockExpander.Visibility = (showTuning && reshapeGame)
+                        IRacingSoftLockExpander.Visibility = ((showTuning && reshapeGame) || showForza)
                             ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
                     // Inside the reshape panel, RaceRoom (R3EFFB) swaps the iRacing
                     // max-force box + Auto (inert on that route, which carries its

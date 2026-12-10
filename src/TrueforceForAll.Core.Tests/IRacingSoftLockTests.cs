@@ -138,5 +138,53 @@ namespace TrueforceForAll.Core.Tests
             Assert.Equal(1f, IRacingSoftLock.InvLerpSat(20f, 0f, 10f));
             Assert.Equal(0f, IRacingSoftLock.InvLerpSat(-1f, 0f, 10f));
         }
+
+        [Fact]
+        public void AxisEndStopIsZeroInsideStartThreshold()
+        {
+            IRacingSoftLock.ComputeAxisEndStop(0f, 1f, 0.94f, out var a0, out var t0);
+            IRacingSoftLock.ComputeAxisEndStop(0.94f, 1f, 0.94f, out var aEdge, out var tEdge);
+            IRacingSoftLock.ComputeAxisEndStop(-0.5f, 1f, 0.94f, out var aMid, out var tMid);
+            Assert.Equal(0f, a0);
+            Assert.Equal(0f, t0);
+            Assert.Equal(0f, aEdge);
+            Assert.Equal(0f, tEdge);
+            Assert.Equal(0f, aMid);
+            Assert.Equal(0f, tMid);
+        }
+
+        [Fact]
+        public void AxisEndStopRampsLinearlyToFullLockAndHoldsPastIt()
+        {
+            IRacingSoftLock.ComputeAxisEndStop(0.97f, 1f, 0.94f, out var aHalf, out var tHalf);
+            Assert.Equal(0.5f, aHalf, 3);
+            Assert.Equal(1f, tHalf, 3);
+
+            IRacingSoftLock.ComputeAxisEndStop(1.0f, 1f, 0.94f, out var aFull, out var tFull);
+            Assert.Equal(1f, aFull, 4);
+            Assert.Equal(1f, tFull, 4);
+
+            // Clamped past 1.0 still holds full wall.
+            IRacingSoftLock.ComputeAxisEndStop(-1.2f, 0.75f, 0.94f, out var aPast, out var tPast);
+            Assert.Equal(1f, aPast, 4);
+            Assert.Equal(-0.75f, tPast, 4);
+        }
+
+        [Fact]
+        public void AxisEndStopFollowsAxisSignAndGuardsInvalidInputs()
+        {
+            IRacingSoftLock.ComputeAxisEndStop(0.99f, 0.8f, 0.94f, out var aPos, out var tPos);
+            IRacingSoftLock.ComputeAxisEndStop(-0.99f, 0.8f, 0.94f, out var aNeg, out var tNeg);
+            Assert.True(aPos > 0f && aNeg > 0f);
+            Assert.Equal(0.8f, tPos, 4);
+            Assert.Equal(-0.8f, tNeg, 4);
+
+            IRacingSoftLock.ComputeAxisEndStop(float.NaN, 1f, 0.94f, out var aNan, out var tNan);
+            Assert.Equal(0f, aNan);
+            Assert.Equal(0f, tNan);
+
+            IRacingSoftLock.ComputeAxisEndStop(1f, 3f, 0.94f, out _, out var tClamp);
+            Assert.Equal(1f, tClamp, 4);
+        }
     }
 }

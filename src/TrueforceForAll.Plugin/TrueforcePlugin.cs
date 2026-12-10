@@ -39074,6 +39074,7 @@ namespace TrueforceForAll.Plugin
                     && ActiveGameAllowsStationarySpring
                     && EffectiveStationarySpringEnabled(_activeGame))
                     released = ApplyStationarySpring(released, inSynthesis: true);
+                released = ApplySoftLock(released);
             }
             return released;
         }
@@ -39256,8 +39257,34 @@ namespace TrueforceForAll.Plugin
                 && (string.Equals(_activeGame, "IRacing", StringComparison.Ordinal)
                     || IsSharedMemoryTakeoverGame(_activeGame)))
                 return TryComputeIRacingSoftLock(out amount, out target, out steer);
+            // Forza Telemetry Based FFB (Mode B): no car lock or un-clamped
+            // wheel angle is published, so render an end-of-range wall at the
+            // edges of the wheel's own physical HID axis (e.g. a 180-degree
+            // hardware range whose firmware stop is bypassed while we stream).
+            if (_forceMode == ForceModeModeB)
+                return TryComputeModeBSoftLock(out amount, out target, out steer);
             amount = target = steer = 0f;
             return false;
+        }
+
+        /// <summary>End-of-range soft lock for Mode B (Forza) from the wheel's
+        /// physical HID axis. Runs in Mode B's sign space (pre-FfbInvertSign,
+        /// same as ApplyStationarySpring): positive steer (turned right)
+        /// yields a positive target, which TrueforceDevice negates to pull
+        /// left back toward centre.</summary>
+        private bool TryComputeModeBSoftLock(out float amount, out float target, out float steer)
+        {
+            amount = target = steer = 0f;
+            var cfg = Settings;
+            if (cfg == null || !cfg.IRacingSoftLockEnabled) return false;
+            var physRd = _steeringReader;
+            if (physRd == null || !physRd.IsRunning || physRd.LastUpdateTicks == 0) return false;
+            float phys = physRd.SteerNorm;
+            steer = phys;
+            IRacingSoftLock.ComputeAxisEndStop(phys, cfg.IRacingSoftLockStrength,
+                                               IRacingSoftLock.DefaultAxisEndStopStart,
+                                               out amount, out target);
+            return true;
         }
 
         /// <summary>The takeover lock (iRacing, RaceRoom) from the latest torque frame.
