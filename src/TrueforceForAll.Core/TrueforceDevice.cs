@@ -253,6 +253,13 @@ namespace TrueforceForAll.Core
         /// immediately after, so it never describes a stale packet.</summary>
         public volatile bool FfbBypassSpikeTaming;
 
+        /// <summary>Skip FfbScale and FfbSmoothTimeConstantMs for this packet's
+        /// target so an active soft lock always hits the full hardware ceiling
+        /// (±32767) cleanly and instantaneously regardless of the user's FFB
+        /// strength trim or smoothing time constant. Set per tick by
+        /// ApplySoftLock and cleared whenever no lock is active.</summary>
+        public volatile bool FfbBypassScaleAndSmoothing;
+
         /// <summary>Skip the SIGN correction but keep the scale.
         ///
         /// FfbInvertSign exists to reconcile a value we read off the wire with
@@ -1233,7 +1240,7 @@ namespace TrueforceForAll.Core
                         _slewLimitedFfb = raw;
                     }
 
-                    float tau = FfbSmoothTimeConstantMs;
+                    float tau = FfbBypassScaleAndSmoothing ? 0f : FfbSmoothTimeConstantMs;
                     if (tau > 0f)
                     {
                         float alpha = 1f / (tau + 1f);
@@ -1248,7 +1255,7 @@ namespace TrueforceForAll.Core
                     if (!FfbBypassTapCorrections)
                     {
                         if (FfbInvertSign && !FfbBypassInvert) t = -t;
-                        if (FfbScale != 1.0f) t = (int)(t * FfbScale);
+                        if (FfbScale != 1.0f && !FfbBypassScaleAndSmoothing) t = (int)(t * FfbScale);
                     }
 
                     // Transient-detector soft ceiling. Tracks a slow-follower

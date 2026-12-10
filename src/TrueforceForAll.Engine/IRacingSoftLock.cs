@@ -106,11 +106,11 @@ namespace TrueforceForAll.Core
         }
 
         /// <summary>Default normalized axis position where the end-of-range
-        /// soft lock begins ramping in (0.94 = last 6% of travel per side,
-        /// ~5.4 degrees on a 180-degree wheel). Reaches full strength at
+        /// soft lock begins ramping in (0.96 = last 4% of travel per side,
+        /// ~3.6 degrees on a 180-degree wheel). Reaches full strength at
         /// |axis| = 1.0 and holds it if the wheel is pushed past the scaled
         /// range.</summary>
-        public const float DefaultAxisEndStopStart = 0.94f;
+        public const float DefaultAxisEndStopStart = 0.96f;
 
         /// <summary>End-of-range soft lock from the wheel's own normalized HID
         /// axis (-1..1). For synthesis routes (Forza Mode B) that do not

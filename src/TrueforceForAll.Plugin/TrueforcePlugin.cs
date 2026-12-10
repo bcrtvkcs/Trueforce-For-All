@@ -39294,7 +39294,11 @@ namespace TrueforceForAll.Plugin
             // Cleared every tick and set only on the packet that actually carries
             // a lock, so taming resumes the instant the wheel leaves the limit.
             var dev = _device;
-            if (dev != null) dev.FfbBypassSpikeTaming = false;
+            if (dev != null)
+            {
+                dev.FfbBypassSpikeTaming = false;
+                dev.FfbBypassScaleAndSmoothing = false;
+            }
             MaybeLogRingHealth(dev);
             if (!force.HasValue) return force;   // keepalive: the firmware has it
             float amt, target, steer, slDamper;
@@ -39317,6 +39321,16 @@ namespace TrueforceForAll.Plugin
 
             const float FullScale = 32767f;
             float cur = force.Value;
+            // Bring cur into the post-FfbScale frame before bypassing FfbScale
+            // downstream so the handoff at amt -> 0 is continuous while the
+            // wall target itself always reaches full hardware torque (±32767)
+            // even when the user's FFB Strength (FfbScale) is below 1.0.
+            if (dev != null && !dev.FfbBypassTapCorrections && dev.FfbScale != 1.0f)
+            {
+                cur *= dev.FfbScale;
+                if (cur > FullScale) cur = FullScale;
+                else if (cur < -FullScale) cur = -FullScale;
+            }
             // Opposing force first, the same pre-step the reference does. The
             // wall's own direction carries the steer's sign, so a force with
             // the opposite sign is pushing the wheel on past the stop, and it
@@ -39329,9 +39343,14 @@ namespace TrueforceForAll.Plugin
             float outF = Lerp(cur, target * FullScale, amt);
             if (outF > FullScale) outF = FullScale;
             else if (outF < -FullScale) outF = -FullScale;
-            // From the first hint of lock, not just at full: taming that switched
-            // on partway up the ramp would put a kink in the wall.
-            if (dev != null) dev.FfbBypassSpikeTaming = true;
+            // From the first hint of lock, not just at full: taming or
+            // smoothing that stayed on would soften or lag the wall, and
+            // FfbScale < 1 would cap a full-strength stop below hardware max.
+            if (dev != null)
+            {
+                dev.FfbBypassSpikeTaming = true;
+                dev.FfbBypassScaleAndSmoothing = true;
+            }
             return (short)outF;
         }
 
